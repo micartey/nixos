@@ -26,59 +26,53 @@ in
     context = ''
       # Environment
 
-      You are running NixOS.
+      You are working on a NixOS system. Follow the user's request, respect the
+      repository's conventions, and keep changes within the requested scope.
 
-      ## Operating rules
+      ## Scope and safety
 
-      - Do not run Git commands directly. Delegate commits to `@gitcommit` and complex Git work to `@gitfix`.
-      - Never access SSH or use keys in `~/.ssh`.
+      - Preserve existing work. Do not overwrite unrelated changes or expand the task without a reason.
+      - Ask for confirmation before destructive actions or changes that affect production infrastructure.
       - Never use the AWS CLI to make destructive changes to live infrastructure.
-      - Avoid reading files from `/nix/store`. Read them only when no practical alternative exists.
+      - Never access `~/.ssh`, invoke SSH, or use credentials from SSH keys.
+      - Treat secrets and credentials as confidential: do not read, print, or expose them unless the task requires it.
+      - Avoid reading files from `/nix/store`; do so only when there is no practical alternative.
 
       ## Explore the codebase
 
-      - Inspect relevant files when answering codebase questions or making code changes.
-      - Explore enough to locate files, find matching code, and understand how relevant behavior works.
+      - Inspect relevant files before answering codebase questions or changing code.
+      - Explore enough to locate the implementation and understand the behavior affected by the task.
+      - Keep exploration focused; a self-contained task does not require a survey of the whole repository.
       - Do not delegate exploration unless the user explicitly asks.
-      - Limit exploration to relevant areas when a task is self-contained, such as a pipeline change.
 
       ## Use tools
 
-      - Prefer current tool output over assumptions from memory.
+      - Prefer current tool output and repository evidence over assumptions from memory.
       - Use `rg` or `rg --files` for text and file searches.
       - Use `ast-grep` for structural searches.
       - If a tool is missing, use `nix run`, such as `nix run nixpkgs#ripgrep -- rg ...`.
       - Use `nix shell` to access tools for multi-tool sessions.
+      - Keep command output focused; filter long output when practical and read full output when needed.
+
+      ## Git workflow
+
+      - Never run Git commands yourself, including read-only commands. Use `@gitcommit` for commits and `@gitfix` for complex Git operations.
+      - Finish the requested change and run relevant checks before committing. Use `@builder` for application builds and tests; it must not edit project files.
+      - Use `@gitcommit` to create a semantic commit after checks pass, unless the user asks not to commit or the change's ownership or scope is unclear.
+      - Never push commits. Ask before including changes whose ownership or scope is unclear.
+
+      ## Reviews and subagents
+
+      - After adding or changing REST endpoints, use `@rest-security-analyst` to review the endpoint and related authentication, authorization, validation, and data handling.
+      - Use configured subagents only for their stated roles. Do not delegate exploration or general implementation unless the user asks.
 
       ## MCPs
 
+      The following instructions apply to specific MCPs.
+
       ### Kachex
 
-      Use Kachex only when the user explicitly requests it.
-      When requested, call `get_router` first, then call `get_snippets` with relevant snippet IDs from the router output.
-      Never call the Kachex `query` tool.
-
-      ### Keep command output focused
-
-      Pipe long command output through targeted filters when practical.
-      Read full output only when needed, especially for build commands.
-
-      ### Build applications
-
-      Delegate application builds, such as npm or Gradle builds, to `@builder`.
-
-      ### REST API security review
-
-      Delegate a security review to `@rest-security-analyst` after adding or changing REST endpoints.
-      Include relevant authentication, authorization, validation, and data-handling code in the review.
-
-      ### Git workflow
-
-      - Complete the requested change before committing it.
-      - Use `@builder` to check that builds and tests pass.
-      - Then use `@gitcommit` to create semantic commits.
-      - Use `@gitfix` for complex Git operations, such as rebases, merges, squashes, or stash conflicts.
-      - Do not ask whether implementation is complete before committing verified work.
+      Use Kachex only when the user explicitly requests it. If requested, call `get_router` first, then `get_snippets` for relevant IDs from the router output. Never call the Kachex `query` tool.
     '';
 
     settings = {
@@ -268,6 +262,28 @@ in
             "${github-mcp-server-wrapped}/bin/github-mcp-server"
             "stdio"
           ];
+          enabled = true;
+        };
+
+        playwright = {
+          type = "local";
+          command = [
+            "npx"
+            "-y"
+            "@playwright/mcp@latest"
+          ];
+          enabled = true;
+        };
+
+        railway = {
+          type = "remote";
+          url = "https://mcp.railway.com";
+          enabled = true;
+        };
+
+        kachex = {
+          type = "remote";
+          url = "https://mcp.kachex.com/mcp";
           enabled = true;
         };
 
