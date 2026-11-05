@@ -271,6 +271,8 @@ in
             "npx"
             "-y"
             "@playwright/mcp@latest"
+            "--executable-path"
+            "${pkgs.chromium}/bin/chromium"
           ];
           enabled = true;
         };
