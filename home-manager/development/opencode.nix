@@ -59,6 +59,11 @@ in
 
       Delegate application builds, such as npm or Gradle builds, to `@builder`.
 
+      ### REST API security review
+
+      Delegate a security review to `@rest-security-analyst` after adding or changing REST endpoints.
+      Include relevant authentication, authorization, validation, and data-handling code in the review.
+
       ### Git workflow
 
       - Complete the requested change before committing it.
@@ -155,6 +160,35 @@ in
             ## Commit and push
 
             You may commit fixes when useful. Never push commits.
+          '';
+          tools = {
+            write = false;
+            edit = false;
+            bash = true;
+          };
+        };
+
+        rest-security-analyst = {
+          description = "Review REST API security";
+          mode = "subagent";
+          models = gpt-cheap;
+          prompt = ''
+            # Role
+
+            Review new or changed REST endpoints for security issues.
+            Focus on endpoint code and directly related authentication, authorization, validation, and data handling.
+
+            ## Review
+
+            - Check access control, input handling, data exposure, and error behavior.
+            - Follow relevant code paths and project patterns before reporting a concern.
+            - Report only actionable issues. Mark uncertain concerns as unconfirmed.
+
+            ## Report
+
+            For each finding, include severity, file and line, impact, and a practical fix.
+            If you find no issues, state what you reviewed and any limits.
+            Do not modify files or create commits.
           '';
           tools = {
             write = false;
