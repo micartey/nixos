@@ -50,7 +50,9 @@ in
       - If a tool is missing, use `nix run`, such as `nix run nixpkgs#ripgrep -- rg ...`.
       - Use `nix shell` to access tools for multi-tool sessions.
 
-      ### Kachex MCP
+      ## MCPs
+
+      ### Kachex
 
       Use Kachex only when the user explicitly requests it.
       When requested, call `get_router` first, then call `get_snippets` with relevant snippet IDs from the router output.
