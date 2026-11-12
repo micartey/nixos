@@ -15,6 +15,7 @@ let
   '';
 
   gpt-cheap = "openai/gpt-6-luna";
+  gpt-capable = "openai/gpt-6.1-terra";
 in
 {
   profiles = [ "default" ];
@@ -26,8 +27,7 @@ in
     context = ''
       # Environment
 
-      You are working on a NixOS system. Follow the user's request, respect the
-      repository's conventions, and keep changes within the requested scope.
+      You are working on a NixOS system.
 
       ## Scope and safety
 
@@ -54,17 +54,16 @@ in
       - Use `nix shell` to access tools for multi-tool sessions.
       - Keep command output focused; filter long output when practical and read full output when needed.
 
-      ## Git workflow
+      ## Sub-agents
 
-      - Never run Git commands yourself, including read-only commands. Use `@gitcommit` for commits and `@gitfix` for complex Git operations.
-      - Finish the requested change and run relevant checks before committing. Use `@builder` for application builds and tests; it must not edit project files.
-      - Use `@gitcommit` to create a semantic commit after checks pass, unless the user asks not to commit or the change's ownership or scope is unclear.
-      - Never push commits. Ask before including changes whose ownership or scope is unclear.
+      Use configured subagents only for their stated roles. Do not delegate exploration or general implementation unless the user asks.
 
-      ## Reviews and subagents
+      - `@builder`: Run application builds and tests after changes; do not edit project files. Complete relevant checks before committing.
+      - `@gitcommit`: Handle Git inspection needed for a commit and create semantic commits after checks pass, unless the user asks not to commit. Commit only task-related changes; ask if ownership or scope is unclear. Never push.
+      - `@gitfix`: Handle complex Git operations. Preserve existing work, ask before risking unclear work, and never push.
+      - `@rest-security-analyst`: After adding or changing REST endpoints, review the endpoint and related authentication, authorization, validation, and data handling.
 
-      - After adding or changing REST endpoints, use `@rest-security-analyst` to review the endpoint and related authentication, authorization, validation, and data handling.
-      - Use configured subagents only for their stated roles. Do not delegate exploration or general implementation unless the user asks.
+      Never run Git commands yourself, including read-only commands; delegate Git work to `@gitcommit` or `@gitfix` as appropriate.
 
       ## MCPs
 
@@ -173,7 +172,7 @@ in
         rest-security-analyst = {
           description = "Review REST API security";
           mode = "subagent";
-          models = gpt-cheap;
+          models = gpt-capable;
           prompt = ''
             # Role
 
