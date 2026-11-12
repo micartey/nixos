@@ -20,6 +20,8 @@ stdenv.mkDerivation {
     hash = "sha256-Jj7UkF/MKfnDANj6zrHUgNc6bXEjhUuoF8ybxCE8EyM=";
   };
 
+  patches = [ ./qpocketscope-usb.patch ];
+
   nativeBuildInputs = [
     qt6.qmake
     qt6.wrapQtAppsHook

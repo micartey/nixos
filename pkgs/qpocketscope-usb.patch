@@ -1,0 +1,127 @@
+--- a/mainwindow.cpp
++++ b/mainwindow.cpp
+@@ -35,15 +35,30 @@
+ {
+     ui->setupUi(this);
+ 
+-    libusb_context* ctx = 0;
+-    static volatile int err = libusb_init(&ctx);
+-    libusb_set_debug(ctx, 0);
++    int err = libusb_init(&m_ctx);
++    if (err != LIBUSB_SUCCESS) {
++        QMessageBox::warning(this, "USB error", libusb_error_name(err));
++        exit(-1);
++    }
+ 
+-    m_dev = libusb_open_device_with_vid_pid(ctx, 0x5345, 0x1234);
++    m_dev = libusb_open_device_with_vid_pid(m_ctx, 0x5345, 0x1234);
+ 
+     if (m_dev == nullptr) {
+-        libusb_exit(ctx);
+-        QMessageBox::warning(this, "No Scope", "No Scope connected\nConnect Scope and configure as HID-Device\nrun install.sh as root if you're on Linux\nInstall Driver if you're on Windows");
++        libusb_exit(m_ctx);
++        QMessageBox::warning(this, "No Scope", "Cannot open the scope. Connect it in HID mode and check USB permissions.");
++        exit(-1);
++    }
++
++    // The kernel may bind a driver even though SCPI uses bulk endpoints.
++    // libusb reattaches it when the interface is released.
++    err = libusb_set_auto_detach_kernel_driver(m_dev, 1);
++    if (err == LIBUSB_SUCCESS || err == LIBUSB_ERROR_NOT_SUPPORTED)
++        err = libusb_claim_interface(m_dev, 0);
++    if (err != LIBUSB_SUCCESS) {
++        QMessageBox::warning(this, "USB error",
++                             QString("Cannot claim scope interface: %1").arg(libusb_error_name(err)));
++        libusb_close(m_dev);
++        libusb_exit(m_ctx);
+         exit(-1);
+     }
+ 
+@@ -61,6 +76,10 @@
+ 
+ MainWindow::~MainWindow()
+ {
++    m_timer.stop();
++    libusb_release_interface(m_dev, 0);
++    libusb_close(m_dev);
++    libusb_exit(m_ctx);
+     delete ui;
+ }
+ 
+@@ -75,6 +94,11 @@
+                                reinterpret_cast<unsigned char*>(dataWrite.data()),
+                                static_cast<int>(dataWrite.size()),
+                                &actual_length, 300);
++    if (err != LIBUSB_SUCCESS || actual_length != dataWrite.size()) {
++        qWarning() << "USB write failed:" << cmd << libusb_error_name(err) << actual_length;
++        ui->statusBar->showMessage("USB write failed; check the scope connection", 3000);
++        return {};
++    }
+ 
+     static unsigned char dataRead[100000];
+ 
+@@ -83,6 +107,11 @@
+                                reinterpret_cast<unsigned char*>(dataRead),
+                                static_cast<int>(sizeof(dataRead)),
+                                &actual_length, 500);
++    if (err != LIBUSB_SUCCESS) {
++        qWarning() << "USB read failed:" << cmd << libusb_error_name(err);
++        ui->statusBar->showMessage("USB read failed; check the scope connection", 3000);
++        return {};
++    }
+ 
+     QByteArray retVal;
+     for (int i = 0; i < actual_length; i++) {
+@@ -96,21 +125,32 @@
+     QElapsedTimer timer;
+     timer.start();
+     QByteArray head = send(":DATa:WAVe:SCReen:HEAD?");
+-    for (int i = 0; i < 4; i++) {
+-        head.removeFirst();
++    if (head.size() <= 4) {
++        qWarning() << "Missing waveform header";
++        ui->statusBar->showMessage("No waveform header received; check the scope connection", 3000);
++        return;
+     }
++    head.remove(0, 4);
+ 
+-    QJsonDocument jsonResponse = QJsonDocument::fromJson(head);
+-    QJsonObject headerObject = jsonResponse.object();
++    QJsonParseError parseError;
++    const QJsonDocument jsonResponse = QJsonDocument::fromJson(head, &parseError);
++    const QJsonObject headerObject = jsonResponse.object();
++    const QJsonArray channels = headerObject.value("CHANNEL").toArray();
++    if (parseError.error != QJsonParseError::NoError || !jsonResponse.isObject()
++        || channels.size() < 2 || !channels.at(0).isObject() || !channels.at(1).isObject()) {
++        qWarning() << "Invalid waveform header:" << parseError.errorString();
++        ui->statusBar->showMessage("Invalid waveform header received; waiting for valid data", 3000);
++        return;
++    }
+     QString scale = headerObject["TIMEBASE"].toObject()["SCALE"].toString();
+     float hoffset = send(":HORIzontal:OFFset?").toFloat();
+     QString rate = headerObject["SAMPLE"].toObject()["SAMPLERATE"].toString();
+-    QString ch1Disp = headerObject["CHANNEL"].toArray()[0].toObject()["DISPLAY"].toString();
+-    QString ch2Disp = headerObject["CHANNEL"].toArray()[1].toObject()["DISPLAY"].toString();
+-    QString ch1Scale = headerObject["CHANNEL"].toArray()[0].toObject()["SCALE"].toString();
+-    QString ch2Scale = headerObject["CHANNEL"].toArray()[1].toObject()["SCALE"].toString();
+-    QString ch1Coupling = headerObject["CHANNEL"].toArray()[0].toObject()["COUPLING"].toString();
+-    QString ch2Coupling = headerObject["CHANNEL"].toArray()[1].toObject()["COUPLING"].toString();
++    QString ch1Disp = channels.at(0).toObject()["DISPLAY"].toString();
++    QString ch2Disp = channels.at(1).toObject()["DISPLAY"].toString();
++    QString ch1Scale = channels.at(0).toObject()["SCALE"].toString();
++    QString ch2Scale = channels.at(1).toObject()["SCALE"].toString();
++    QString ch1Coupling = channels.at(0).toObject()["COUPLING"].toString();
++    QString ch2Coupling = channels.at(1).toObject()["COUPLING"].toString();
+     QString runStatus = headerObject["RUNSTATUS"].toString();
+     QString triggerChannel
+         = headerObject["Trig"].toObject()["Items"].toObject()["Channel"].toString();
+--- a/mainwindow.h
++++ b/mainwindow.h
+@@ -70,6 +70,7 @@
+ 
+ private:
+     Ui::MainWindow *ui;
++    libusb_context *m_ctx = nullptr;
+     libusb_device_handle *m_dev = nullptr;
+ 
+     QByteArray send(const QString& cmd);
