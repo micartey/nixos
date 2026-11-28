@@ -8,6 +8,7 @@
 let
   # inherit (pkgs.stdenv.hostPlatform) system;
   inherit (pkgs-unstable) github-mcp-server;
+  inherit (pkgs-edge) claude-code;
 
   github-mcp-server-wrapped = pkgs.writeShellScriptBin "github-mcp-server" ''
     source /run/secrets/rendered/opencode/env
@@ -20,9 +21,13 @@ in
 {
   profiles = [ "default" ];
 
+  home.packages = [ claude-code ];
+
   programs.opencode = {
     enable = true;
     package = pkgs-edge.opencode;
+    # The built-in Claude Agent provider uses the local CLI. Run `claude auth login` before connecting it.
+    extraPackages = [ claude-code ];
 
     context = ''
       # Environment
