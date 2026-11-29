@@ -28,6 +28,7 @@ in
     package = pkgs-edge.opencode;
     # The built-in Claude Agent provider uses the local CLI. Run `claude auth login` before connecting it.
     extraPackages = [ claude-code ];
+    skills = ../../dots/skills;
 
     context = ''
       # Environment
@@ -83,7 +84,7 @@ in
       plugins = [
         "opencode-wakatime@1.4.0"
         "@slkiser/opencode-quota@5.0.3"
-        "@mumme-it/opencode-caveman@1.0.3"
+        # "@mumme-it/opencode-caveman@1.0.3"
       ];
 
       experimental.quotaToast.tuiSidebarPanel.formatStyle = "allWindows";
