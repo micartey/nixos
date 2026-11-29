@@ -16,7 +16,7 @@ let
   '';
 
   gpt-cheap = "openai/gpt-6-luna";
-  gpt-capable = "openai/gpt-6.1-terra";
+  gpt-capable = "openai/gpt-6-sol";
 in
 {
   profiles = [ "default" ];
@@ -77,17 +77,16 @@ in
 
       ### Kachex
 
-      Use Kachex only when the user explicitly requests it. If requested, call `get_router` first, then `get_snippets` for relevant IDs from the router output. Never call the Kachex `query` tool.
+      Use Kachex only when the user explicitly requests it. If requested, call `query` first, then `get_snippets` for relevant IDs from the router output.
     '';
 
     settings = {
       plugins = [
         "opencode-wakatime@1.4.0"
-        "@slkiser/opencode-quota@5.0.3"
+        # Includes Claude Code subscription quotas for the built-in Claude Agent provider.
+        "@slkiser/opencode-quota@6.3.0"
         # "@mumme-it/opencode-caveman@1.0.3"
       ];
-
-      experimental.quotaToast.tuiSidebarPanel.formatStyle = "allWindows";
 
       # lsp = true;
 
@@ -124,7 +123,7 @@ in
         gitcommit = {
           description = "Git Commits";
           mode = "subagent";
-          models = gpt-cheap;
+          model = gpt-cheap;
           prompt = ''
             # Task
 
@@ -152,7 +151,7 @@ in
         gitfix = {
           description = "Git Fix";
           mode = "subagent";
-          models = gpt-cheap;
+          model = gpt-cheap;
           prompt = ''
             # Task
 
@@ -178,7 +177,7 @@ in
         rest-security-analyst = {
           description = "Review REST API security";
           mode = "subagent";
-          models = gpt-capable;
+          model = gpt-capable;
           prompt = ''
             # Role
 
@@ -282,15 +281,10 @@ in
           enabled = true;
         };
 
-        railway = {
-          type = "remote";
-          url = "https://mcp.railway.com";
-          enabled = true;
-        };
-
         kachex = {
           type = "remote";
-          url = "https://mcp.kachex.com/mcp";
+          # url = "https://mcp.kachex.com/mcp";
+          url = "http://localhost:8888/mcp";
           enabled = true;
         };
 
@@ -300,13 +294,6 @@ in
         #   enabled = true;
         # };
       };
-    };
-
-    tui = {
-      plugin = [
-        "@slkiser/opencode-quota@5.0.3"
-        # "@thelioo/opencode-balancer@latest"
-      ];
     };
   };
 
