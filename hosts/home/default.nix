@@ -16,6 +16,8 @@
   };
 
   boot = {
+    initrd.systemd.services.systemd-udevd.serviceConfig.TimeoutStopSec = "15s";
+
     loader = {
       systemd-boot.enable = true;
 

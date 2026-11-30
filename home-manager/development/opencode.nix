@@ -60,6 +60,11 @@ in
       - Use `nix shell` to access tools for multi-tool sessions.
       - Keep command output focused; filter long output when practical and read full output when needed.
 
+      ## Skills
+
+      - Load the `stfu` skill at the start of every session, before your first response.
+      - Load the `java-code-style` skill before writing, modifying, or reviewing Java code.
+
       ## Sub-agents
 
       Use configured subagents only for their stated roles. Do not delegate exploration or general implementation unless the user asks.

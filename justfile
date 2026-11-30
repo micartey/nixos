@@ -115,6 +115,10 @@ iso-upload:
 fix-usb-controller controller="":
     sudo ./bin/reset-usb-controller.sh {{ controller }}
 
+# Reset the PCI network controller currently carrying the default IPv4 route.
+network:
+    sudo ./bin/reset-network-controller.sh
+
 # Runtime check: TracerPid stays 0 while a process is actively straced.
 
 # Only meaningful after rebuild+reboot with the patch applied.
