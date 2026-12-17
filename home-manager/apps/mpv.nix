@@ -42,6 +42,8 @@ in
             substitute "$out/Acerola_ASCII_Black_White.glsl" "$out/Acerola_ASCII_Color.glsl" \
               --replace-fail '#define ASCII_COLOR 0' '#define ASCII_COLOR 1'
             cp ${../../dots/mpv/Acerola_ASCII_Color_Ultra.glsl} "$out/Acerola_ASCII_Color_Ultra.glsl"
+            cp ${../../dots/mpv/ASCII_Connected.glsl} "$out/ASCII_Connected.glsl"
+            cp ${../../dots/mpv/ASCII_Color_1x1.glsl} "$out/ASCII_Color_1x1.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Custom.glsl} "$out/Acerola_ASCII_Custom.glsl"
             cp ${../../dots/mpv/Acerola_Kuwahara.glsl} "$out/Acerola_Kuwahara.glsl"
           '';
