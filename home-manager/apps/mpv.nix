@@ -38,8 +38,9 @@ in
               cat ${../../dots/mpv/Hybrid_Detail.glsl}
             } > "$out/FSRCNNX_Anime4K.glsl"
             cp ${../../dots/mpv/Acerola_ASCII.glsl} "$out/Acerola_ASCII.glsl"
-            cp ${../../dots/mpv/Acerola_ASCII_Advanced.glsl} "$out/Acerola_ASCII_Advanced.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Black_White.glsl} "$out/Acerola_ASCII_Black_White.glsl"
+            substitute "$out/Acerola_ASCII_Black_White.glsl" "$out/Acerola_ASCII_Color.glsl" \
+              --replace-fail '#define ASCII_COLOR 0' '#define ASCII_COLOR 1'
             cp ${../../dots/mpv/Acerola_ASCII_Custom.glsl} "$out/Acerola_ASCII_Custom.glsl"
             cp ${../../dots/mpv/Acerola_Kuwahara.glsl} "$out/Acerola_Kuwahara.glsl"
           '';
