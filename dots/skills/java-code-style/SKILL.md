@@ -1,6 +1,6 @@
 ---
 name: java-code-style
-description: Personal Java code style. Use whenever writing, modifying, refactoring, or reviewing Java code (.java files). Covers method structure, guard clauses, if/else usage, labeled blocks, comments, Javadoc, naming, abstraction level, and Lombok.
+description: Personal Java code style. Use whenever writing, modifying, refactoring, or reviewing Java code (.java files). Covers method structure, control flow, enums, code placement, utility classes, naming, comments, Javadoc, and Lombok.
 metadata:
   tags: "Java, Code Style, Refactoring, Review"
   category: "development"
@@ -81,6 +81,14 @@ public void handle(Request request) {
   - Allowed: `return cached == null ? resolveVersion() : cached;` or `int status = ready ? STATUS_READY : STATUS_PENDING;`.
   - Use an `if` for computed assignments such as `Version version = cached == null ? resolveVersion() : cached;`. Don't hide nonconstant choices inside arguments, conditions, or larger expressions.
 
+## Enums and switch
+
+- **Use an enum for a closed set of named states, kinds, or modes.** Examples: `CheckType`, `Priority`, `PacketVelocityEvent.Cause`. Keep a `boolean` for a clear yes/no question. Use a value type or registry when values are open-ended, loaded from config, or registered by addons.
+- Keep each constant's fixed data or small intrinsic behavior on the enum. For example, give `Priority` an explicit order and a duration unit its conversion factor instead of repeating switches. Don't use `ordinal()` as a stored value or protocol ID. Keep work that uses other components or changes their state in the owning class.
+- **Use `switch` when one value selects among several distinct cases.** Use `if` for a guard, a simple two-way choice, ranges, or decisions that depend on several conditions. If multiple switches repeat the same mapping, move the mapping to its owner instead of duplicating the branches.
+- Keep cases short. End statement cases with `break`, `return`, or `throw`; stack empty labels for shared behavior rather than falling through from a nonempty case. For a closed enum, list intended cases explicitly; don't add a catch-all that silently accepts new constants. For open input, handle unknown values deliberately.
+- Match the project's Java source level. Use classic `case ...:` on Java 8. Where supported, use arrow cases to avoid fall-through and a switch expression when the result is a value.
+
 ## Labeled blocks
 
 Use a labeled block when a section should be **skipped** under some condition, and inverting the condition or extracting a method would make the flow harder to follow. Name the label after what the block handles.
@@ -122,6 +130,21 @@ public double compute(Input input) {
 }
 ```
 
+## Where code belongs
+
+- Start with the narrowest owner. Keep a single readable step inline, a repeated or named step in a private method, and behavior that reads or updates state on the class that owns that state. Don't move a method away from its owner only because it can be `static`.
+- Keep helpers beside the feature that uses them. Use a `private static` nested type for a detail of one class, a package-private class for a concept shared inside a package, and a public class only when callers outside that package need it.
+- Put boundary code at the boundary: packet translation in `packets`, player state and updates in `controller`, version-specific conversions in `version.adapter`. Use the project's existing packages rather than creating new layers for a few methods.
+- Default to a concrete class. Introduce an interface for a real boundary or multiple implementations, not for every class. Keep reusable policy near its domain rather than making it a global helper.
+
+## Utility classes
+
+Use a utility class for a **cohesive set of stateless operations** with no natural instance owner. Examples: `Vectors` for vector operations and `ItemStacks` for item stack construction. An algorithm can also stand on its own when it has a clear name, independent of how many callers it has.
+
+- If one class needs it, try a private method first. If one feature needs it, keep it in that feature's package. Promote it to `commons.utilities` only when multiple features genuinely share it and it doesn't depend on one feature's internals.
+- Make a new static-only utility `final` with a private constructor. Pass inputs explicitly. Don't hide mutable state, configuration lookups, or service dependencies behind static calls. A cache, tracker, or external client with its own lifecycle is a named instance class, not a utility.
+- Use the JDK or an existing project helper first. Don't add a wrapper that only renames a library call or create `Utils`, `Helpers`, or `Common` as a place for unrelated code.
+
 ## Comments
 
 Comments explain **why**, state a domain fact, or mark a phase in a longer method. Don't paraphrase the next line.
@@ -159,6 +182,9 @@ public Version resolve(Client client) {
 
 ## Naming
 
+- Types use PascalCase nouns or noun phrases. Name the concept (`PlayerEnvironment`, `CheckType`) or the actual role (`MovementProcessor`, `EntityTracker`). Use `Manager` only when the class coordinates a lifecycle or owns a registry; use `Registry`, `Tracker`, or `Adapter` when that's the more precise job.
+- Use singular names for objects and enums (`Priority`, not `Priorities`); plural subject names work for static operations over a type (`Vectors`, `ItemStacks`). Don't prefix enums with `Enum` or append `Util` when the subject already tells the reader what the class does.
+- A nested name can rely on its owner (`PacketVelocityEvent.Cause`). Give a top-level class a name that stands on its own; avoid bare `Type`, `Data`, and `Handler`.
 - Locals and fields: descriptive camelCase (`horizontalDistance`, not `hd`). Short names only for loop indices and tiny lambdas.
 - Constants: `private static final UPPER_SNAKE_CASE`. Name every magic number that carries meaning.
 - Methods are verbs (`update`, `resolve`, `process`).
@@ -213,6 +239,6 @@ public Version resolve(Client client) {
 - guards come first, nesting is shallow, and there's no `else` after an exit;
 - brace rules are followed (bare single exits, braced side effects);
 - ternaries are used only for direct returns or to choose between constants, and are never nested;
-- every new method passes the extraction criteria above, with no single-use trivial helpers;
+- new methods and types live with their owners; utilities are cohesive, stateless, and no more visible than needed;
 - comments explain why or orient the reader, and Javadoc tells callers what they need to know;
 - magic numbers are named, unexplained exception catches are gone, and fully qualified names appear only to resolve real clashes.
