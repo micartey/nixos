@@ -1,145 +1,94 @@
-//!HOOK MAIN
+//!TEXTURE ASCII_FONT
+//!SIZE 2 32
+//!FORMAT rgba8
+//!FILTER NEAREST
+0000000000000000000000000004000000000400000400000000000e000000000000001f000000000004041f0404000000110a040a110000000a041f040a0000000e1111110e00000e11111111110e000e110e110e110e000e11110e11110e00111b1515111111000e111d151d010e000a0a1f0a1f0a0a0011111f151f111100111b1f151f1b110004040404040404040000003f000000000000000000001f001f00000000000000101008040402010101010204040810100e02020202020e000e08080808080e0000001f001f000000010101010101010110101010101010100101010101011f001f101010101010001f010101010100000010101010101f00
+
+//!HOOK OUTPUT
 //!BIND HOOKED
-//!DESC AcerolaFX ASCII (Adjustable)
+//!BIND ASCII_FONT
+//!SAVE ASCII_CELLS
+//!WIDTH HOOKED.w 2.5 + 6 /
+//!HEIGHT HOOKED.h 3.5 + 8 /
+//!COMPONENTS 1
+//!DESC ASCII: match tone and shape per 6x8 cell
 
-// Edit these values here to customize:
-#define block_size 2.0
-#define exposure 1.0
-#define blend_base 0.0     // 0.0 = white text, 1.0 = original colors
-#define saturation 0.6     // 0.0 = black & white, 1.0 = full color
-#define hue_shift 0.2      // 0.0 to 1.0
-#define edge_strength 1.8
-#define edge_threshold 0.2
-
-// Helper for hue shift
-vec3 hue_rotate(vec3 col, float hue) {
-    vec3 k = vec3(0.57735, 0.57735, 0.57735);
-    float cosAngle = cos(hue * 6.2831853);
-    return col * cosAngle + cross(k, col) * sin(hue * 6.2831853) + k * dot(k, col) * (1.0 - cosAngle);
+// mpv rounds dimensions to nearest. Half-cell offsets round partial cells up.
+// Each font entry is eight row bytes, top first, low bit on the left.
+// 0-16: space . : - — + x * o O 8 8 M @ # W dense M
+// 17-31: verticals, horizontals, diagonals, brackets, = and corners.
+// Compare 3x4 patches of 2x2 pixel averages, including reversed ink.
+vec4 asciiColumn(vec2 origin, float x) {
+    vec4 y;
+    for (int i = 0; i < 4; ++i) {
+        vec2 uv = (origin + vec2(x, 2 * i + 1)) * HOOKED_pt;
+        y[i] = dot(HOOKED_tex(uv).rgb, vec3(0.2126, 0.7152, 0.0722));
+    }
+    return clamp(y, 0.0, 1.0);
 }
 
-float get_bit_adj(uint mask, int bit) {
-    return float((mask >> uint(bit)) & 1u);
-}
-
-float get_char_mask_adj(int char_index, vec2 p) {
-    int x = int(p.x);
-    int y = int(p.y);
-    int bit = x + y * 8;
-    uint mask_lo = 0u;
-    uint mask_hi = 0u;
-
-    if (char_index == 0) return 0.0;
-    // Edge characters
-    else if (char_index == 10) { // |
-        mask_lo = 0x18181818u;
-        mask_hi = 0x18181818u;
-    } else if (char_index == 11) { // -
-        mask_lo = 0x0000FF00u;
-        mask_hi = 0x00FF0000u;
-    } else if (char_index == 12) { // /
-        mask_lo = 0x80402010u;
-        mask_hi = 0x08040201u;
-    } else if (char_index == 13) { // \
-                                                                                                                                mask_lo = 0x01020408u; mask_hi = 0x10204080u;
-    }
-    // Density characters
-    else if (char_index == 1) {
-        mask_lo = 0x00000000u;
-        mask_hi = 0x00001800u;
-    }
-    else if (char_index == 2) {
-        mask_lo = 0x00001800u;
-        mask_hi = 0x00001800u;
-    }
-    else if (char_index == 3) {
-        mask_lo = 0x00000000u;
-        mask_hi = 0x0000FF00u;
-    }
-    else if (char_index == 4) {
-        mask_lo = 0x181818FFu;
-        mask_hi = 0x00001818u;
-    }
-    else if (char_index == 5) {
-        mask_lo = 0x3C66663Cu;
-        mask_hi = 0x00000000u;
-    }
-    else if (char_index == 6) {
-        mask_lo = 0x663C3C66u;
-        mask_hi = 0x663C3C66u;
-    }
-    else if (char_index == 7) {
-        mask_lo = 0x3C66663Cu;
-        mask_hi = 0x3C66663Cu;
-    }
-    else if (char_index == 8) {
-        mask_lo = 0x66FF66FFu;
-        mask_hi = 0x66FF66FFu;
-    }
-    else {
-        mask_lo = 0xFFFFFFFFu;
-        mask_hi = 0xFFFFFFFFu;
-    }
-
-    if (bit < 32) return get_bit_adj(mask_lo, bit);
-    else return get_bit_adj(mask_hi, bit - 32);
+vec4 coverage(uvec4 even, uvec4 odd, uint shift) {
+    uvec4 a = even >> shift;
+    uvec4 b = odd >> shift;
+    return 0.25 * vec4((a & 1u) + ((a >> 1u) & 1u) +
+                       (b & 1u) + ((b >> 1u) & 1u));
 }
 
 vec4 hook() {
-    vec2 pos = HOOKED_pos;
-    vec2 tex_size = HOOKED_size;
-    vec2 pix_pos = pos * tex_size;
+    vec2 cell = floor(HOOKED_pos * ceil(HOOKED_size / vec2(6, 8)));
+    vec2 origin = cell * vec2(6, 8);
+    vec4 l = asciiColumn(origin, 1.0);
+    vec4 m = asciiColumn(origin, 3.0);
+    vec4 r = asciiColumn(origin, 5.0);
+    float mean = dot(l + m + r, vec4(1.0 / 12.0));
+    l -= mean;
+    m -= mean;
+    r -= mean;
+    float variance = (dot(l,l) + dot(m,m) + dot(r,r)) / 12.0;
+    float detail = smoothstep(0.0004, 0.012, variance);
 
-    vec2 block_index = floor(pix_pos / block_size);
-    vec2 local_pos = floor(mod(pix_pos, block_size)) * (8.0 / block_size);
-    vec2 block_center_uv = (block_index + 0.5) * block_size / tex_size;
-
-    vec3 col = texture(HOOKED_raw, block_center_uv).rgb;
-    float luma = dot(col, vec3(0.2126, 0.7152, 0.0722)) * exposure;
-    int char_index = int(clamp(luma * 10.0, 0.0, 9.0));
-
-    float density_mask = get_char_mask_adj(char_index, local_pos);
-
-    // Edge detection (Sobel)
-    vec3 luma_coeffs = vec3(0.2126, 0.7152, 0.0722);
-    float tl = dot(texture(HOOKED_raw, pos + vec2(-1, -1) / tex_size).rgb, luma_coeffs);
-    float tc = dot(texture(HOOKED_raw, pos + vec2(0, -1) / tex_size).rgb, luma_coeffs);
-    float tr = dot(texture(HOOKED_raw, pos + vec2(1, -1) / tex_size).rgb, luma_coeffs);
-    float ml = dot(texture(HOOKED_raw, pos + vec2(-1, 0) / tex_size).rgb, luma_coeffs);
-    float mr = dot(texture(HOOKED_raw, pos + vec2(1, 0) / tex_size).rgb, luma_coeffs);
-    float bl = dot(texture(HOOKED_raw, pos + vec2(-1, 1) / tex_size).rgb, luma_coeffs);
-    float bc = dot(texture(HOOKED_raw, pos + vec2(0, 1) / tex_size).rgb, luma_coeffs);
-    float br = dot(texture(HOOKED_raw, pos + vec2(1, 1) / tex_size).rgb, luma_coeffs);
-
-    float gx = (tl + 2.0 * ml + bl) - (tr + 2.0 * mr + br);
-    float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
-    float mag = length(vec2(gx, gy)) * edge_strength;
-
-    float final_mask = density_mask;
-
-    if (mag > edge_threshold) {
-        float angle = atan(gy, gx) / 3.14159265;
-        float abs_angle = abs(angle);
-        int edge_idx;
-        if (abs_angle < 0.125 || abs_angle > 0.875) edge_idx = 10;
-        else if (abs_angle > 0.375 && abs_angle < 0.625) edge_idx = 11;
-        else if (angle > 0.0) edge_idx = 12;
-        else edge_idx = 13;
-
-        float edge_mask = get_char_mask_adj(edge_idx, local_pos);
-        final_mask = mix(density_mask, edge_mask, clamp(mag, 0.0, 1.0));
+    // Screen-locked ordered dithering breaks up bands without temporal noise.
+    const float bayer[16] = float[16](0,8,2,10, 12,4,14,6, 3,11,1,9, 15,7,13,5);
+    int index = int(mod(cell.x, 4.0)) + 4 * int(mod(cell.y, 4.0));
+    float tone = clamp((mean - 0.5) * 1.08 + 0.5 + (bayer[index] - 7.5) * 0.004, 0.0, 1.0);
+    float best = 2.0;
+    int code = 0;
+    for (int i = 0; i < 32; ++i) {
+        uvec4 top = uvec4(texelFetch(ASCII_FONT, ivec2(0, i), 0) * 255.0 + 0.5);
+        uvec4 bot = uvec4(texelFetch(ASCII_FONT, ivec2(1, i), 0) * 255.0 + 0.5);
+        uvec4 even = uvec4(top.xz, bot.xz);
+        uvec4 odd = uvec4(top.yw, bot.yw);
+        vec4 a = coverage(even, odd, 0u);
+        vec4 b = coverage(even, odd, 2u);
+        vec4 c = coverage(even, odd, 4u);
+        float ink = dot(a + b + c, vec4(1.0 / 12.0));
+        float power = (dot(a,a) + dot(b,b) + dot(c,c)) / 12.0 - ink * ink;
+        float correlation = (dot(l,a) + dot(m,b) + dot(r,c)) / 12.0;
+        // Centered squared error: reversing ink only changes correlation's sign.
+        vec2 delta = tone - vec2(ink, 1.0 - ink);
+        vec2 cost = delta * delta + detail * 0.65 * (power + 2.0 * vec2(-correlation, correlation));
+        float score = min(cost.x, cost.y) + (i >= 17 ? 0.002 : 0.0);
+        if (score < best) {
+            best = score;
+            code = i + (cost.y < cost.x ? 32 : 0);
+        }
     }
+    return vec4(float(code) / 63.0, 0.0, 0.0, 1.0);
+}
 
-    // Color Processing
-    vec3 text_col = mix(vec3(1.0), col, blend_base);
+//!HOOK OUTPUT
+//!BIND HOOKED
+//!BIND ASCII_CELLS
+//!BIND ASCII_FONT
+//!DESC ASCII: pixel-perfect monochrome type
 
-    // Saturation & Hue Shift
-    float text_luma = dot(text_col, luma_coeffs);
-    text_col = mix(vec3(text_luma), text_col, saturation);
-
-    if (hue_shift != 0.0) {
-        text_col = hue_rotate(text_col, hue_shift);
-    }
-
-    return vec4(text_col * final_mask, 1.0);
+vec4 hook() {
+    ivec2 pixel = ivec2(HOOKED_pos * HOOKED_size);
+    ivec2 cell = pixel / ivec2(6, 8);
+    ivec2 p = pixel - cell * ivec2(6, 8);
+    int code = int(texelFetch(ASCII_CELLS_raw, cell, 0).r * 63.0 + 0.5);
+    vec4 rows = texelFetch(ASCII_FONT, ivec2(p.y / 4, code & 31), 0);
+    int row = int(rows[p.y & 3] * 255.0 + 0.5);
+    float ink = float(((row >> p.x) & 1) ^ (code >> 5));
+    return vec4(vec3(ink), 1.0);
 }
