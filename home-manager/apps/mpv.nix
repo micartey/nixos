@@ -27,6 +27,16 @@ in
             unzip -j "$shadersZip" -d "$out"
             # Use the lighter network at 2x resolution. Each model checks the remaining scale.
             cat "$model16" "$model8" ${../../dots/mpv/FSRCNNX_Finish.glsl} > "$out/FSRCNNX_HQ.glsl"
+            # Keep MAIN available for texture-aware blending with the restored image.
+            substitute "$out/Anime4K_Restore_CNN_Soft_M.glsl" restore.glsl \
+              --replace-fail '//!SAVE MAIN' '//!SAVE RESTORED'
+            {
+              cat "$model16" restore.glsl
+              echo
+              cat ${../../dots/mpv/Hybrid_Blend.glsl} "$out/Anime4K_Upscale_CNN_x2_M.glsl"
+              echo
+              cat ${../../dots/mpv/Hybrid_Detail.glsl}
+            } > "$out/FSRCNNX_Anime4K.glsl"
             cp ${../../dots/mpv/Acerola_ASCII.glsl} "$out/Acerola_ASCII.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Advanced.glsl} "$out/Acerola_ASCII_Advanced.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Black_White.glsl} "$out/Acerola_ASCII_Black_White.glsl"
