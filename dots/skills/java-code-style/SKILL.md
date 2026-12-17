@@ -35,7 +35,11 @@ public void handle(Request request) {
     /*
      * Admins bypass the quota, everyone else is limited per minute
      */
-    int limit = user.isAdmin() ? Integer.MAX_VALUE : QUOTA_PER_MINUTE;
+    int limit = QUOTA_PER_MINUTE;
+    if (user.isAdmin()) {
+        limit = Integer.MAX_VALUE;
+    }
+
     if (session.getRequests() >= limit)
         return;
 
@@ -73,7 +77,7 @@ public void handle(Request request) {
     }
     ```
   For long exemption or precondition lists, use one combined condition like this rather than a chain of separate `if`s.
-- Ternaries are fine for simple value selection. Never nest them.
+- **Prefer `if` blocks.** Use a ternary only as the direct expression in a `return` statement or when both branches are constants. Never nest ternaries.
 
 ## Labeled blocks
 
@@ -206,6 +210,7 @@ public Version resolve(Client client) {
 
 - guards come first, nesting is shallow, and there's no `else` after an exit;
 - brace rules are followed (bare single exits, braced side effects);
+- ternaries are used only for direct returns or to choose between constants, and are never nested;
 - every new method passes the extraction criteria above, with no single-use trivial helpers;
 - comments explain why, magic numbers are named, and there are no dead locals or duplicate lines;
 - no exceptions are swallowed and no fully qualified names are used inline.
