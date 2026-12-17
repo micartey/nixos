@@ -8,7 +8,7 @@ metadata:
 
 # Java Code Style
 
-Write Java the way the author does. When the code around your change contradicts this guide, follow the surrounding code for small edits. Follow this guide for new code.
+Write Java so the reader can follow the work from top to bottom. Match the surrounding layout for small edits and leave unrelated code alone. Follow this guide for new or rewritten logic; don't copy nearby style drift.
 
 ## Method structure
 
@@ -33,7 +33,7 @@ public void handle(Request request) {
     }
 
     /*
-     * Admins bypass the quota, everyone else is limited per minute
+     * Admins bypass the per-minute quota so they can handle incidents
      */
     int limit = QUOTA_PER_MINUTE;
     if (user.isAdmin()) {
@@ -51,21 +51,21 @@ public void handle(Request request) {
 ## if / else
 
 - **Prefer guard clauses to nesting.** Invert the condition and leave early instead of wrapping the happy path in an `if`.
-- **`else` is rare.** Use it only when both branches are real, equal-weight alternatives. Never put `else` after a branch that returns, continues, breaks, or throws.
+- **`else` is rare.** Use it when both branches do meaningful work and execution rejoins afterward. If one branch exits, make it a guard and let the other fall through.
 - **Brace rules:**
   - A guard whose body is only `return`, `continue`, `break`, or `throw` gets **no braces**, with the body on its own indented line:
     ```java
     if (value == null)
         return;
     ```
-  - A body that does anything else (a side effect, then exit) **gets braces**:
+  - A body that does anything else **gets braces**, even for one assignment or call:
     ```java
     if (cache.isStale()) {
         cache.clear();
         return;
     }
     ```
-  - Don't write one-line braced guards like `if (x) return;` or `if (x) { return; }`.
+  - Don't put a guard and its body on the same line: no `if (x) return;` or `if (x) { return; }`.
 - **Long conditions split one clause per line,** with the operator leading and 8 spaces of indentation:
     ```java
     if (user.isBanned()
@@ -77,7 +77,9 @@ public void handle(Request request) {
     }
     ```
   For long exemption or precondition lists, use one combined condition like this rather than a chain of separate `if`s.
-- **Prefer `if` blocks.** Use a ternary only as the direct expression in a `return` statement or when both branches are constants. Never nest ternaries.
+- **Prefer `if` blocks.** Use a ternary only as the direct expression in a `return` statement or to map a condition to one of two constants. Never nest ternaries.
+  - Allowed: `return cached == null ? resolveVersion() : cached;` or `int status = ready ? STATUS_READY : STATUS_PENDING;`.
+  - Use an `if` for computed assignments such as `Version version = cached == null ? resolveVersion() : cached;`. Don't hide nonconstant choices inside arguments, conditions, or larger expressions.
 
 ## Labeled blocks
 
@@ -85,18 +87,16 @@ Use a labeled block when a section should be **skipped** under some condition, a
 
 ```java
 whitelist: if (user.isWhitelisted()) {
-    // Privileged actions are still checked for whitelisted users
+    // Whitelisting does not waive validation for privileged actions
     if (action.isPrivileged())
         break whitelist;
 
-    // Whitelisted - skip validation
     continue;
 }
 ```
 
-- The label names the condition, the inner guard escapes it with `break label;`, and falling through is the default behaviour.
-- Keep labeled blocks short (about 15 lines or fewer). Use `break outer;` to escape deeply nested search loops.
-- Don't use labels as a general goto or to jump backwards.
+- Use `label: if (...)` for a conditional section or `label: { ... }` for a named phase. `break label;` resumes after that block without exiting the method or loop.
+- Keep each label focused on one decision or phase. Use `break outer;` to escape deeply nested search loops, not labels as a substitute for ordinary control flow.
 
 ## Abstraction: extract with restraint
 
@@ -124,18 +124,18 @@ public double compute(Input input) {
 
 ## Comments
 
-Comments explain **why** or state a domain fact. Never narrate what the code obviously does.
+Comments explain **why**, state a domain fact, or mark a phase in a longer method. Don't paraphrase the next line.
 
-| Kind | Where | Purpose |
-|---|---|---|
-| `/** */` Javadoc | public and API methods | Short summary, then optional context, a blank line, `@param` / `@return` |
-| `/* */` block, on its own lines | inside methods, above a paragraph | Default in-method comment: the reason, assumption, or domain rule behind the next paragraph |
-| `// ...` | above a single guard, or at line end | Short notes, quick justifications, `TODO:` |
+- **`/* ... */` above a logical paragraph** is the default inside methods. Explain the assumption, ordering, thread requirement, or compatibility quirk that makes the code necessary. Use a short heading such as `/* Register checks before accepting connections */` when a phase name is enough.
+- **`//` above a single guard or statement** is for a short note that doesn't need a paragraph. Keep trailing comments rare and local to the value or expression they clarify.
+- **Javadoc documents contracts**, especially exposed APIs such as `@ApiInclude` methods. Don't document a trivial getter or an internal method just because it is `public`. Start with a short summary, add useful context, then leave a blank line before any `@param`, `@return`, or `@throws` tags. Mention units, nullability, fallbacks, or side effects when callers need to know.
+- Use `TODO:` with a reason or a concrete next step. Remove stale experiments and commented-out debug prints; keep disabled code temporarily only if a `TODO:` explains why.
+- Use natural sentences. A final period is optional; short headings don't need one.
 
 ```java
 /**
  * Resolve the protocol version of a client.
- * Falls back to the server version if the client cannot be resolved
+ * Falls back to the server version if no client version was recorded
  *
  * @param client connected client
  * @return resolved version, never null
@@ -148,18 +148,14 @@ public Version resolve(Client client) {
     if (client.isLegacy())
         return fromProxyHeader(client);
 
-    // Cache hit - resolved on connect
-    if (client.getVersion() != null)
-        return client.getVersion();
+    // Modern clients negotiate their version when they connect
+    Version version = client.getVersion();
+    if (version != null)
+        return version;
 
-    ...
+    return serverVersion;
 }
 ```
-
-- In long methods, short block comments can act as **section headers** (`/* Validation */`, `/* Persistence */`).
-- Use `TODO:` for known shortcomings, with a reason.
-- Commented-out code may stay temporarily only if a `TODO:` explains why it is disabled. Otherwise delete it.
-- Comments read like natural sentences. A trailing period is optional.
 
 ## Naming
 
@@ -171,7 +167,7 @@ public Version resolve(Client client) {
 
 - Field order: constants, then injected or final dependencies, then state, then constructor, then public methods, then private methods, then nested types.
 - Related fields of the same type may share one declaration: `private double x, y, z;`.
-- Use Lombok at field level, on one line: `@Getter @Setter private boolean enabled, visible;`. Use `@RequiredArgsConstructor` for dependency-only classes.
+- Prefer field-level Lombok for selective accessors, on one line: `@Getter @Setter private boolean enabled, visible;`. A class-level `@Getter` is fine when all fields should be readable. Use `@RequiredArgsConstructor` when the constructor only assigns required fields.
 - Use `this.` when assigning fields in constructors and setters.
 - Group constructor assignments in logical blocks separated by blank lines, and respect dependency order.
 - Fields are `final` wherever possible. Small internal state holders are `private static final class` with a constructor.
@@ -179,7 +175,7 @@ public Version resolve(Client client) {
 
 ## Collections, streams, loops
 
-- Streams for filtering, mapping, and matching (`anyMatch`, `filter`, `collect`). Break chains one operation per line.
+- Use streams for filtering, mapping, and matching (`anyMatch`, `filter`, `collect`). Put each operation on its own continuation line when a chain spans multiple operations.
 - Plain `for` loops on hot paths or when you need early exits, indices, or mutation.
 - Use `Map#computeIfAbsent`, `getOrDefault`, and `merge` instead of manual get, null-check, put.
 - Avoid repeated stream or lookup calls on the same data in one method: compute once, store in a local.
@@ -187,15 +183,16 @@ public Version resolve(Client client) {
 ## Errors
 
 - Catch the narrowest exception type you can.
-- Never swallow an exception silently. At minimum, log it with a `Class#method` tag.
-- Try-chains with ordered fallbacks are fine; comment each fallback (`// Legacy API`, `// Modern API`).
+- Don't swallow unexpected exceptions. Propagate them or log them with a `Class#method` tag.
+- For an expected exception that selects a compatibility fallback, catch the specific type and explain why the fallback is expected. Don't log routine misses as failures or leave a bare `// ignored`.
 - Fail loudly (`orElseThrow`, `IllegalStateException`) when a state should be impossible, with a clear message.
 
 ## Formatting
 
 - 4-space indentation, 8 spaces for continuation lines.
-- K&R braces. `} else {` on one line.
+- K&R braces: opening brace on the declaration or condition line, `} else {` and `} catch (...) {` on one line.
 - One blank line between methods and between logical paragraphs inside a method. Never two.
+- Aim for 120 columns. Wrap where it clarifies conditions, arguments, or chains; don't reflow unrelated lines just to hit the target.
 - Wrap long argument lists and constructor calls one argument per line when that reads better:
     ```java
     Vector motion = new Vector(
@@ -206,11 +203,16 @@ public Version resolve(Client client) {
     ```
 - Write float literals explicitly when it matters (`0.91F`, `.5D`).
 
+## Tests
+
+- Name tests for the behavior and condition in camelCase, e.g. `usesFallbackWhenVersionIsMissing`.
+- Keep setup, action, and assertions in a readable sequence. Let names and assertions carry the intent; use comments only for non-obvious fixtures or domain assumptions.
+
 ## Before you finish, check that
 
 - guards come first, nesting is shallow, and there's no `else` after an exit;
 - brace rules are followed (bare single exits, braced side effects);
 - ternaries are used only for direct returns or to choose between constants, and are never nested;
 - every new method passes the extraction criteria above, with no single-use trivial helpers;
-- comments explain why, magic numbers are named, and there are no dead locals or duplicate lines;
-- no exceptions are swallowed and no fully qualified names are used inline.
+- comments explain why or orient the reader, and Javadoc tells callers what they need to know;
+- magic numbers are named, unexplained exception catches are gone, and fully qualified names appear only to resolve real clashes.
