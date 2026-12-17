@@ -1,5 +1,11 @@
 { pkgs, ... }:
 
+let
+  fsrcnnx = features: hash: pkgs.fetchurl {
+    url = "https://github.com/igv/FSRCNN-TensorFlow/releases/download/1.1/FSRCNNX_x2_${features}-0-4-1.glsl";
+    inherit hash;
+  };
+in
 {
   profiles = [ "default" ];
 
@@ -13,10 +19,14 @@
           {
             buildInputs = [ pkgs.unzip ];
             shadersZip = ../../dots/mpv/shaders.zip;
+            model16 = fsrcnnx "16" "sha256-1aJKJx5dmj9/egU7FQxGCkTCWzz393CFfVfMOi4cmWU=";
+            model8 = fsrcnnx "8" "sha256-6ADbxcHJUYXMgiFsWXckUz/18ogBefJW7vYA8D6Nwq4=";
           }
           ''
             mkdir -p "$out"
             unzip -j "$shadersZip" -d "$out"
+            # Use the lighter network at 2x resolution. Each model checks the remaining scale.
+            cat "$model16" "$model8" ${../../dots/mpv/FSRCNNX_Finish.glsl} > "$out/FSRCNNX_HQ.glsl"
             cp ${../../dots/mpv/Acerola_ASCII.glsl} "$out/Acerola_ASCII.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Advanced.glsl} "$out/Acerola_ASCII_Advanced.glsl"
             cp ${../../dots/mpv/Acerola_ASCII_Black_White.glsl} "$out/Acerola_ASCII_Black_White.glsl"
