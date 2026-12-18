@@ -1,14 +1,17 @@
 #!/usr/bin/env nix-shell
 #! nix-shell -i python3 -p "python3.withPackages (p: [ p.tkinter ])" ddcutil
 
+import json
 import re
 import subprocess
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from tkinter import ttk
 
 
 CONTROLS = {"10": "Brightness", "12": "Contrast", "16": "Red", "18": "Green", "1A": "Blue"}
+PROFILE = Path(__file__).resolve().parents[1] / "dots/xeneon/settings.json"
 
 
 def ddc(*args):
@@ -38,6 +41,16 @@ def read_settings(bus):
     return values
 
 
+def load_profile():
+    settings = json.loads(PROFILE.read_text())
+    if not isinstance(settings, dict) or any(
+        type(settings.get(name)) is not int or not 0 <= settings[name] <= 100
+        for name in CONTROLS.values()
+    ):
+        raise ValueError(f"Expected integer percentages in {PROFILE.name}")
+    return {code: settings[name] for code, name in CONTROLS.items()}
+
+
 def apply(bus, changes, save):
     if changes:
         args = [part for code, value in changes.items() for part in (code, str(value))]
@@ -45,6 +58,9 @@ def apply(bus, changes, save):
     actual = read_settings(bus)
     if save:
         ddc("--bus", bus, "scs")
+        settings = {name: actual[code] for code, name in CONTROLS.items()}
+        PROFILE.parent.mkdir(parents=True, exist_ok=True)
+        PROFILE.write_text(json.dumps(settings, indent=2) + "\n")
     return actual
 
 
@@ -86,9 +102,10 @@ class Panel:
         buttons = ttk.Frame(frame)
         buttons.grid(row=7, columnspan=3, sticky="ew")
         for label, action in [("Reset to opening values", self.reset),
-                              ("Save to monitor", lambda: self.flush(save=True))]:
+                              ("Load saved", self.load),
+                              ("Save to monitor + file", lambda: self.flush(save=True))]:
             button = ttk.Button(buttons, text=label, command=action)
-            button.pack(side="left" if action == self.reset else "right")
+            button.pack(side="left", expand=True, fill="x", padx=2)
             self.widgets.append(button)
         self.enable(False)
         self.run(connect, self.ready)
@@ -142,6 +159,14 @@ class Panel:
         self.show(self.initial)
         self.schedule()
 
+    def load(self):
+        try:
+            self.show(load_profile())
+        except (OSError, ValueError) as error:
+            self.status.set(str(error))
+            return
+        self.schedule()
+
     def flush(self, save=False):
         if self.timer:
             self.root.after_cancel(self.timer)
@@ -162,7 +187,7 @@ class Panel:
             if not self.timer:
                 self.show(actual)
                 self.enable(True)
-            self.status.set("Saved to monitor" if save else "Live · Applied")
+            self.status.set("Saved to monitor + dots/xeneon/settings.json" if save else "Live · Applied")
 
         self.run(lambda: apply(self.bus, changes, save), updated)
 

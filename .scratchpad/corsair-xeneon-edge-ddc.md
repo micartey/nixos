@@ -9,8 +9,9 @@ and reads its current settings. RGB sliders require the `User 1` preset.
 
 Move the window onto the XENEON EDGE to judge the white sample and gray steps.
 Changes apply live. **Reset to opening values** restores the starting settings.
-**Save to monitor** persists the current settings. Closing leaves live changes
-in place.
+**Save to monitor + file** persists the settings on the monitor and writes
+percentages to `dots/xeneon/settings.json`. **Load saved** applies that file.
+Closing leaves live changes in place.
 
 ## Detection
 
