@@ -2,6 +2,16 @@
 
 Date: 2026-06-24
 
+## Live adjustment panel
+
+Run `./bin/xeneon.py` from the repository root. The panel detects the display
+and reads its current settings. RGB sliders require the `User 1` preset.
+
+Move the window onto the XENEON EDGE to judge the white sample and gray steps.
+Changes apply live. **Reset to opening values** restores the starting settings.
+**Save to monitor** persists the current settings. Closing leaves live changes
+in place.
+
 ## Detection
 
 The Corsair XENEON EDGE supports DDC/CI. Connector and bus numbers can change:
