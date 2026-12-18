@@ -4,7 +4,7 @@ Date: 2026-06-24
 
 ## Detection
 
-The Corsair XENEON EDGE is connected as `DP-2` and is controllable over DDC/CI:
+The Corsair XENEON EDGE supports DDC/CI. Connector and bus numbers can change:
 
 ```bash
 I2C_XENEON_ID=$(ddcutil detect | grep -B 4 "XENEON" | grep "I2C" | awk '{ print $3 }' | awk -F- '{print $2}')
@@ -19,6 +19,19 @@ I2C_XENEON_ID=$(ddcutil detect | grep -B 4 "XENEON" | grep "I2C" | awk '{ print 
 ```
 
 Use `--bus $I2C_XENEON_ID` with `ddcutil` to target this display specifically.
+
+## Recommended: neutral whites and everyday color
+
+Use sRGB for desktop and web content. It targets D65 white (about 6500 K).
+Start with contrast at 50% and adjust brightness for the room (currently 10%).
+
+```bash
+ddcutil --bus "$I2C_XENEON_ID" setvcp 12 50 14 1
+ddcutil --bus "$I2C_XENEON_ID" getvcp 10 12 14
+```
+
+Look for contrast `50` and preset `sRGB (0x01)`. The RGB gain controls can
+still report the stored `User 1` values when sRGB is active.
 
 ## Brightness
 
@@ -76,7 +89,7 @@ ddcutil --bus $I2C_XENEON_ID setvcp 14 05
 
 ## Stronger Blue Reduction
 
-For stronger blue reduction, switch to `User 1`, then reduce blue gain:
+This makes whites look yellow. Use only for a deliberately warm display:
 
 ```bash
 ddcutil --bus $I2C_XENEON_ID setvcp 14 11
