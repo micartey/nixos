@@ -39,7 +39,6 @@ vec4 hook() {
     vec2 local_pos = floor(mod(pix_pos, BLOCK_SIZE));
     vec2 block_center_uv = (block_idx + 0.5) * BLOCK_SIZE / tex_size;
     
-    // Use the exact same sampling method as the working Shader 9
     vec3 col = texture(HOOKED_raw, block_center_uv).rgb;
     float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
     int char_index = int(clamp(luma * 10.0, 0.0, 9.0));

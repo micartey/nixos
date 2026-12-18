@@ -2,7 +2,7 @@
 //!BIND HOOKED
 //!DESC ASCII: fine marks with Scharr contours
 
-// Home Manager enables color for the 3x3 variant on Ctrl+8.
+// Home Manager enables color for the 3x3 color variant.
 #define ASCII_COLOR 0
 const vec3 weights = vec3(0.2126, 0.7152, 0.0722);
 
