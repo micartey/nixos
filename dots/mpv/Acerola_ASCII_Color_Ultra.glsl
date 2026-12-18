@@ -11,14 +11,19 @@ float luma(vec2 offset) {
 vec4 hook() {
     vec3 pixel = HOOKED_tex(HOOKED_pos).rgb;
     float y = dot(pixel, weights);
-    vec2 p = mod(floor(HOOKED_pos * HOOKED_size), 2.0);
+    vec2 pos = floor(HOOKED_pos * HOOKED_size);
+    vec2 p = mod(pos, 2.0);
     int bit = int(p.x + 2.0 * p.y);
 
     // Share only the coverage pattern. Keep each pixel's original color.
     float tone = luma(vec2(0.5) - p);
     const float rank[4] = float[4](0.0, 2.0, 3.0, 1.0);
-    float ink = clamp(tone * 5.2 - rank[bit], 0.0, 1.0);
-    vec3 fill = pixel * mix(0.14, 1.0, ink);
+    // Vary the diagonal per cell so flat areas don't form a panel-wide checkerboard.
+    vec2 cell = floor(pos * 0.5);
+    float phase = fract(52.9829189 * fract(dot(cell, vec2(0.06711056, 0.00583715))));
+    int flip = int(phase * 4.0);
+    float ink = clamp(tone * 5.2 - rank[bit ^ flip], 0.0, 1.0);
+    vec3 fill = pixel * mix(0.62, 1.0, ink);
 
     float tl = luma(vec2(-1, -1)), t = luma(vec2(0, -1)), tr = luma(vec2(1, -1));
     float l  = luma(vec2(-1,  0)), r = luma(vec2(1, 0));

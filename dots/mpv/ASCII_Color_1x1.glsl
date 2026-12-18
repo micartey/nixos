@@ -14,8 +14,9 @@ vec4 hook() {
     // One ink decision per output pixel. Screen-locked to avoid animated grain.
     vec2 p = floor(HOOKED_pos * HOOKED_size);
     float rank = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
-    float ink = smoothstep(-0.2, 0.2, 1.3 * y - rank);
-    vec3 fill = pixel * mix(0.24, 1.0, ink);
+    // Limit contrast between adjacent pixels and soften changes around the threshold.
+    float ink = smoothstep(-0.35, 0.35, 1.3 * y - rank);
+    vec3 fill = pixel * mix(0.68, 1.0, ink);
 
     float tl = luma(vec2(-1, -1)), t = luma(vec2(0, -1)), tr = luma(vec2(1, -1));
     float l  = luma(vec2(-1,  0)), r = luma(vec2(1, 0));
