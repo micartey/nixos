@@ -9,3 +9,5 @@ ovmf_vars.fd
 .agents/
 result/
 result
+
+.playwright-mcp/

@@ -587,6 +587,12 @@ in
           match.class = ".*";
           workspace = "unset";
         }
+
+        # Playwright MCP browser → overlay workspace (after catch-all so it wins)
+        {
+          match.class = "^(playwright-mcp)$";
+          workspace = "special:special silent";
+        }
       ];
 
       workspace_rule = [

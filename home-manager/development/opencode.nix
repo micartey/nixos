@@ -10,6 +10,11 @@ let
   inherit (pkgs-unstable) github-mcp-server;
   inherit (pkgs-edge) claude-code;
 
+  # Distinct window class so Hyprland can send it to the overlay workspace
+  chromium-mcp = pkgs.writeShellScriptBin "chromium-mcp" ''
+    exec ${pkgs.chromium}/bin/chromium --class=playwright-mcp "$@"
+  '';
+
   github-mcp-server-wrapped = pkgs.writeShellScriptBin "github-mcp-server" ''
     source /run/secrets/rendered/opencode/env
     exec ${github-mcp-server}/bin/github-mcp-server "$@"
@@ -281,7 +286,7 @@ in
             "-y"
             "@playwright/mcp@latest"
             "--executable-path"
-            "${pkgs.chromium}/bin/chromium"
+            "${chromium-mcp}/bin/chromium-mcp"
           ];
           enabled = true;
         };

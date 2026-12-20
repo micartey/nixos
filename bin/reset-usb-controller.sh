@@ -49,6 +49,26 @@ if [[ -z "$controller" ]] && command -v journalctl >/dev/null 2>&1; then
     fi
 fi
 
+if [[ -z "$controller" ]] && command -v journalctl >/dev/null 2>&1; then
+    # Controller may stay alive while a device behind it fails enumeration
+    # (e.g. "usb 3-2.1: device descriptor read/64, error -110"). Map the bus
+    # number of the last failing device to its PCI controller.
+    bus=""
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^usb[[:space:]]+([0-9]+)-[0-9.]+:[[:space:]].*(device\ descriptor\ read|not\ accepting\ address|not\ responding\ to\ setup\ address|unable\ to\ enumerate) ]]; then
+            bus="${BASH_REMATCH[1]}"
+        fi
+    done < <(journalctl -k -b -o cat --no-pager 2>/dev/null || true)
+
+    if [[ -n "$bus" && -e "/sys/bus/usb/devices/usb$bus" ]]; then
+        bus_path=$(readlink -f "/sys/bus/usb/devices/usb$bus")
+        if [[ "$bus_path" =~ /([[:xdigit:]]{4}:[[:xdigit:]]{2}:[[:xdigit:]]{2}\.[[:xdigit:]])/usb$bus$ ]]; then
+            controller="${BASH_REMATCH[1]}"
+            printf 'Found USB enumeration failure on bus %s (controller %s) in kernel log.\n' "$bus" "$controller"
+        fi
+    fi
+fi
+
 if [[ -z "$controller" ]]; then
     printf 'Target USB device and dead xHCI controller not found. Pass PCI controller address as argument.\n' >&2
     exit 1
@@ -61,7 +81,7 @@ fi
 
 if [[ -n "$target_device" ]]; then
     printf 'Found target USB device at %s.\n' "$target_device"
-else
+elif [[ -n "${1:-}" ]]; then
     printf 'Using explicitly supplied controller.\n'
 fi
 printf 'Resetting xHCI controller %s...\n' "$controller"

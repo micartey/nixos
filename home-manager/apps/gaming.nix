@@ -13,6 +13,7 @@
     pkgs.prismlauncher
     pkgs-unstable.glfw3-minecraft
     pkgs-unstable.lunar-client
+    pkgs-unstable.ftb-app
 
     pkgs-unstable.r2modman
 

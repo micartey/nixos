@@ -3,7 +3,11 @@
   "bar": {
     "barType": "floating",
     "position": "top",
-    "monitors": ["HDMI-A-1", "HDMI-A-2", "eDP-1"],
+    "monitors": [
+      "HDMI-A-1",
+      "HDMI-A-2",
+      "eDP-1"
+    ],
     "density": "comfortable",
     "showOutline": false,
     "showCapsule": false,
@@ -155,10 +159,6 @@
           "id": "plugin:tailscale"
         },
         {
-          "iconColor": "none",
-          "id": "WallpaperSelector"
-        },
-        {
           "colorizeDistroLogo": false,
           "colorizeSystemIcon": "primary",
           "colorizeSystemText": "none",
@@ -240,13 +240,28 @@
     "lockScreenBlur": 1,
     "lockScreenTint": 0.18,
     "keybinds": {
-      "keyUp": ["Up"],
-      "keyDown": ["Down"],
-      "keyLeft": ["Left"],
-      "keyRight": ["Right"],
-      "keyEnter": ["Return", "Enter"],
-      "keyEscape": ["Esc"],
-      "keyRemove": ["Del"]
+      "keyUp": [
+        "Up"
+      ],
+      "keyDown": [
+        "Down"
+      ],
+      "keyLeft": [
+        "Left"
+      ],
+      "keyRight": [
+        "Right"
+      ],
+      "keyEnter": [
+        "Return",
+        "Enter"
+      ],
+      "keyEscape": [
+        "Esc"
+      ],
+      "keyRemove": [
+        "Del"
+      ]
     },
     "reverseScroll": false,
     "smoothScrollEnabled": true
@@ -314,7 +329,9 @@
     "wallpaperChangeMode": "random",
     "randomIntervalSec": 300,
     "transitionDuration": 1500,
-    "transitionType": ["random"],
+    "transitionType": [
+      "random"
+    ],
     "skipStartupTransition": false,
     "transitionEdgeSmoothness": 0.05,
     "panelPosition": "follow_bar",
@@ -593,7 +610,11 @@
     "autoHideMs": 2000,
     "overlayLayer": true,
     "backgroundOpacity": 1,
-    "enabledTypes": [0, 1, 2],
+    "enabledTypes": [
+      0,
+      1,
+      2
+    ],
     "monitors": []
   },
   "audio": {
