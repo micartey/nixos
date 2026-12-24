@@ -6,6 +6,7 @@
     "monitors": [
       "HDMI-A-1",
       "HDMI-A-2",
+      "DP-7",
       "eDP-1"
     ],
     "density": "comfortable",
