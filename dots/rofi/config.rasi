@@ -8,12 +8,11 @@
     fg-col2: #f38ba8;
     grey: #6c7086;
 
-    height: 450px;
     width: 800;
     font: "JetBrainsMono Nerd Font 15";
 }
 
-element-text, element-icon , mode-switcher {
+element-text, element-icon, mode-switcher {
     background-color: inherit;
     text-color:       inherit;
 }
@@ -23,67 +22,72 @@ window {
     border-radius: 10px;
     border-color: @border-col;
     background-color: @bg-col;
+    padding: 20px;
 }
 
 mainbox {
-    background-color: @bg-col;
+    background-color: transparent;
+    spacing: 15px;
+    children: [inputbar, message, listview];
 }
 
 inputbar {
-    children: [prompt,entry];
-    background-color: @bg-col;
-    border-radius: 5px;
-    padding: 2px;
-    margin: 20px 20px 0px 20px;
+    children: [prompt, entry];
+    background-color: @bg-col-light;
+    border-radius: 8px;
+    padding: 6px;
+    spacing: 12px;
 }
 
 prompt {
     background-color: @accent;
-    padding: 6px;
-    text-color: #ffffff;
-    border-radius: 3px;
-}
-
-textbox-prompt-colon {
+    text-color: @bg-col-light;
+    /* Propo variant: icons get their real width, so centering works */
+    font: "JetBrainsMono Nerd Font Propo 15";
+    /* rofi ignores width on textboxes: horizontal padding makes it square */
     expand: false;
-    str: ":";
+    padding: 6px 11px;
+    border-radius: 5px;
+    vertical-align: 0.5;
+    horizontal-align: 0.5;
 }
 
 entry {
-    padding: 6px;
-    margin: 0px 0px 0px 10px;
+    background-color: transparent;
     text-color: @fg-col;
-    background-color: @bg-col;
+    placeholder: "Search...";
+    placeholder-color: @grey;
+    vertical-align: 0.5;
 }
 
 listview {
-    border: 0px 0px 0px;
-    padding: 0px 0px 0px;
-    margin: 10px 20px 0px 20px;
     columns: 1;
     lines: 8;
+    spacing: 4px;
+    scrollbar: false;
+    fixed-height: true;
     background-color: transparent;
 }
 
 element {
-    padding: 5px;
+    padding: 6px 10px;
+    spacing: 12px;
+    border-radius: 8px;
     background-color: transparent;
-    text-color: @fg-col  ;
+    text-color: @fg-col;
 }
 
 element-icon {
-    size: 35px;
+    size: 32px;
+    vertical-align: 0.5;
 }
 
 element-text {
-    padding: 10px;
     vertical-align: 0.5;
 }
 
 element selected {
-    border-radius: 10px;
-
-    background-color:  @selected-col;
+    background-color: @selected-col;
     text-color: @fg-col2;
 }
 
@@ -100,20 +104,17 @@ button {
 }
 
 button selected {
-  background-color: @bg-col;
-  text-color: @accent;
+    background-color: @bg-col;
+    text-color: @accent;
 }
 
 message {
     background-color: transparent;
-    margin: 2px;
-    padding: 2px;
     border-radius: 5px;
 }
 
 textbox {
     padding: 6px;
-    margin: 20px 0px 0px 20px;
     text-color: @accent;
     background-color: transparent;
 }

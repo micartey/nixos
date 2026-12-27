@@ -9,6 +9,7 @@ let
   subMod = "ALT + SHIFT";
   ctrlMod = "CTRL";
   mkLua = lib.generators.mkLuaInline;
+  clipboardIcon = builtins.fromJSON ''""''; # nf-fa-clipboard
 
   monitors = {
     main = "HDMI-A-2";
@@ -271,7 +272,7 @@ in
         {
           _args = [
             "CTRL + SHIFT + v"
-            (mkLua "hl.dsp.exec_cmd(\"cliphist list | rofi -dmenu | cliphist decode | wl-copy\")")
+            (mkLua "hl.dsp.exec_cmd(\"cliphist list | rofi -dmenu -p '${clipboardIcon}' | cliphist decode | wl-copy\")")
           ];
         }
 
