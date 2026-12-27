@@ -116,11 +116,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798318603,
-        "narHash": "sha256-56z1OMcDWqRceuhGo65GaCWbr7p3vVAy9QXyotGOGOU=",
+        "lastModified": 1798319286,
+        "narHash": "sha256-M8irAPUoc0GwbBu3nDX8cIWXv6PSYeiCmAycBd+6c3I=",
         "owner": "micartey",
         "repo": "diutalia",
-        "rev": "ddd25ea374a70a32e183b337490d46b1b04926ae",
+        "rev": "51aa5e9ec457e22a7259044c15cf9064c0b78bb3",
         "type": "github"
       },
       "original": {
