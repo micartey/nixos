@@ -12,6 +12,8 @@ let
 
   # Distinct window class so Hyprland can send it to the overlay workspace
   chromium-mcp = pkgs.writeShellScriptBin "chromium-mcp" ''
+    # opencode's wrapper leaks unstable libs, which need a newer glibc than stable chromium
+    unset LD_LIBRARY_PATH
     exec ${pkgs.chromium}/bin/chromium --class=playwright-mcp "$@"
   '';
 
